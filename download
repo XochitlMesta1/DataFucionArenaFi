@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.5.11626.173 insiders
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DataFusion.ConsoleApp", "DataFusion.ConsoleApp.csproj", "{6440D587-2B52-4E3C-A260-BBD4D18F362A}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6440D587-2B52-4E3C-A260-BBD4D18F362A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6440D587-2B52-4E3C-A260-BBD4D18F362A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6440D587-2B52-4E3C-A260-BBD4D18F362A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6440D587-2B52-4E3C-A260-BBD4D18F362A}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {A35A149D-7495-4222-9535-2F6F33598362}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,53 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using DataFusion.Core.Models;
+using Microsoft.Data.SqlClient;
+
+namespace DataFusion.Core.Services
+{
+    
+
+namespace DataFusion.Core.Services
+    {
+        public class DatabaseService
+        {
+            private string connectionString =
+                "Server=localhost\\SQLEXPRESS;Database=DataFusionDB;Trusted_Connection=True;TrustServerCertificate=True;";
+
+            public List<DataItem> ReadFromSqlServer()
+            {
+                var items = new List<DataItem>();
+
+                using (SqlConnection connection = new SqlConnection(connectionString))
+                {
+                    connection.Open();
+
+                    string query = "SELECT Id, Name, Category, Value FROM Items";
+
+                    SqlCommand command = new SqlCommand(query, connection);
+                    SqlDataReader reader = command.ExecuteReader();
+
+                    while (reader.Read())
+                    {
+                        var item = new DataItem
+                        {
+                            Id = reader["Id"].ToString(),
+                            Name = reader["Name"].ToString(),
+                            Category = reader["Category"].ToString(),
+                            Value = (double)reader["Value"],
+                            Source = "SQL Server"
+                        };
+
+                        items.Add(item);
+                    }
+                }
+
+                return items;
+            }
+        }
+    }
+}
+

@@ -1,0 +1,3 @@
+// Este archivo no debe existir en DataFusion.Core.
+// El punto de entrada de la aplicación está en DataFusion/Program.cs
+// Este archivo se mantiene vacío para no romper referencias existentes.

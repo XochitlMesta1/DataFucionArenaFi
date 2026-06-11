@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using DataFusion.Core.Database;
+using DataFusion.Core.FileLoaders;
+using DataFusion.Core.Interfaces;
+using DataFusion.Core.Models;
+using DataFusion.Core.Services;
+
+namespace DataFusion.ConsoleApp
+{
+    internal class Program
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+
+            DataManager manager = new DataManager();
+            bool exit = false;
+
+            while (!exit)
+            {
+                Console.Clear();
+                Console.WriteLine("========================================");
+                Console.WriteLine("          DATA FUSION ARENA             ");
+                Console.WriteLine("========================================");
+                Console.WriteLine(" 1. Cargar archivos (Explorador)");
+                Console.WriteLine(" 2. Mostrar todos los datos");
+                Console.WriteLine(" 3. Filtrar por valor mínimo");
+                Console.WriteLine(" 4. Ordenar por valor");
+                Console.WriteLine(" 5. Buscar por ID");
+                Console.WriteLine(" 6. Filtrar por categoría");
+                Console.WriteLine(" 7. Graficar categorías");
+                Console.WriteLine(" 8. Buscar duplicados");
+                Console.WriteLine(" 9. Guardar en base de datos");
+                Console.WriteLine(" 10. Salir");
+                Console.WriteLine("----------------------------------------");
+                Console.Write("Selecciona una opción: ");
+
+                string? option = Console.ReadLine();
+
+                switch (option)
+                {
+                    case "1":  CargarArchivos(manager); break;
+                    case "2":  ShowTable(manager.GetAll()); Pause(); break;
+                    case "3":
+                        Console.Write("Ingrese valor mínimo: ");
+                        if (double.TryParse(Console.ReadLine(), out double min))
+                            ShowTable(manager.FilterByValue(min));
+                        else
+                            Console.WriteLine("Valor inválido.");
+                        Pause();
+                        break;
+                    case "4":  ShowTable(manager.SortByValueAscending()); Pause(); break;
+                    case "5":
+                        Console.Write("Ingrese ID: ");
+                        if (int.TryParse(Console.ReadLine(), out int searchId))
+                        {
+                            var found = manager.GetById(searchId);
+                            if (found != null) ShowTable(new List<DataItem> { found });
+                            else Console.WriteLine("No encontrado.");
+                        }
+                        else Console.WriteLine("ID inválido.");
+                        Pause();
+                        break;
+                    case "6":
+                        Console.Write("Ingrese categoría: ");
+                        ShowTable(manager.GetByCategory(Console.ReadLine() ?? ""));
+                        Pause();
+                        break;
+                    case "7":  ShowBarChart(manager.GetAll()); Pause(); break;
+                    case "8":  ShowTable(manager.GetDuplicates()); Pause(); break;
+                    case "9":  SaveToDatabase(manager); break;
+                    case "10": exit = true; break;
+                    default:
+                        Console.WriteLine("Opción inválida.");
+                        Pause();
+                        break;
+                }
+            }
+        }
+
+        static void CargarArchivos(DataManager manager)
+        {
+            using OpenFileDialog abrir = new OpenFileDialog();
+            abrir.Filter = "Archivos compatibles|*.csv;*.json;*.xml;*.txt";
+            abrir.Multiselect = true;
+            abrir.Title = "Selecciona tus archivos";
+
+            if (abrir.ShowDialog() == DialogResult.OK)
+            {
+                manager.Clear();
+                foreach (string archivo in abrir.FileNames)
+                {
+                    string ext = Path.GetExtension(archivo).ToLower();
+                    IDataFileLoader? loader = ext switch
+                    {
+                        ".json" => new JsonLoader(),
+                        ".csv"  => new CsvLoader(),
+                        ".txt"  => new TxtLoader(),
+                        ".xml"  => new XmlLoader(),
+                        _       => null
+                    };
+                    if (loader != null)
+                        manager.AddRange(loader.Load(archivo));
+                }
+                Console.WriteLine($"\nArchivos cargados. Total registros: {manager.GetAll().Count}");
+            }
+            Pause();
+        }
+
+        static void SaveToDatabase(DataManager manager)
+        {
+            Console.WriteLine("\n¿A qué base de datos deseas enviar?");
+            Console.WriteLine("1. SQL Server  2. SQLite  3. MariaDB  4. PostgreSQL");
+            Console.Write("Opción: ");
+
+            switch (Console.ReadLine())
+            {
+                case "1": new SqlServerService().InsertRange(manager.GetAll()); Console.WriteLine("Guardado en SQL Server."); break;
+                case "2":
+                    var sqlite = new SqliteService();
+                    sqlite.InitializeDatabase();
+                    sqlite.InsertRange(manager.GetAll());
+                    Console.WriteLine("Guardado en SQLite.");
+                    break;
+                case "3": new MySqlService().InsertRange(manager.GetAll()); Console.WriteLine("Guardado en MariaDB."); break;
+                case "4": new PostgreSqlService().InsertRange(manager.GetAll()); Console.WriteLine("Guardado en PostgreSQL."); break;
+                default: Console.WriteLine("Opción inválida."); break;
+            }
+            Pause();
+        }
+
+        static void ShowBarChart(List<DataItem> items)
+        {
+            if (items == null || !items.Any()) { Console.WriteLine("No hay datos."); return; }
+
+            var grouped = items
+                .GroupBy(x => x.Category)
+                .Select(g => new { Category = g.Key ?? "Sin Categoría", Total = g.Count() })
+                .OrderByDescending(g => g.Total).ToList();
+
+            Console.WriteLine("\n --- Registros por categoría ---\n");
+            int maxLen = grouped.Max(g => g.Category.Length);
+            int maxTotal = grouped.Max(g => g.Total);
+
+            foreach (var item in grouped)
+            {
+                int barLen = (int)((double)item.Total / maxTotal * 50);
+                if (barLen == 0 && item.Total > 0) barLen = 1;
+                Console.Write($"{item.Category.PadRight(maxLen)} | ");
+                Console.ForegroundColor = ConsoleColor.Cyan;
+                Console.Write(new string('█', barLen));
+                Console.ResetColor();
+                Console.WriteLine($" {item.Total}");
+            }
+        }
+
+        static void ShowTable(List<DataItem> items)
+        {
+            if (!items.Any()) { Console.WriteLine("No hay datos."); return; }
+            Console.WriteLine("-------------------------------------------------------");
+            Console.WriteLine("ID\tNombre\t\tCategoría\tValor\tFuente");
+            Console.WriteLine("-------------------------------------------------------");
+            foreach (var item in items)
+                Console.WriteLine($"{item.Id}\t{item.Name}\t\t{item.Category}\t\t{item.Value}\t{item.Source}");
+            Console.WriteLine($"\nTotal: {items.Count} registros.");
+        }
+
+        static void Pause()
+        {
+            Console.WriteLine("\nPresione una tecla para continuar...");
+            Console.ReadKey();
+        }
+    }
+}

@@ -1,0 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Xml.Linq;
+using DataFusion.Core.Interfaces;
+using DataFusion.Core.Models;
+
+namespace DataFusion.Core.FileLoaders
+{
+    public class XmlLoader : IDataFileLoader
+    {
+        public List<DataItem> Load(string filePath)
+        {
+            var items = new List<DataItem>();
+
+            if (!File.Exists(filePath))
+                throw new FileNotFoundException("El archivo no existe.");
+
+            XDocument doc = XDocument.Load(filePath);
+
+            int autoId = 1;
+            foreach (var element in doc.Descendants("Item"))
+            {
+                int parsedId;
+                if (!int.TryParse(element.Element("Id")?.Value, out parsedId))
+                    parsedId = autoId;
+
+                var item = new DataItem
+                {
+                    Id = parsedId,
+                    Name = element.Element("Nombre")?.Value ?? element.Element("Name")?.Value ?? "",
+                    Category = element.Element("Categoria")?.Value ?? element.Element("Category")?.Value ?? "",
+                    Value = ParseDouble(element.Element("Valor")?.Value ?? element.Element("Value")?.Value),
+                    Source = "XML"
+                };
+
+                items.Add(item);
+                autoId++;
+            }
+
+            return items;
+        }
+
+        private double ParseDouble(string? value)
+        {
+            if (double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out double result))
+                return result;
+            return 0;
+        }
+    }
+}

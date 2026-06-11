@@ -1,0 +1,168 @@
+﻿using System.Collections.Generic;
+using DataFusion.Core.Models;
+
+namespace DataFusion.Core.Services
+{
+    public class DataManager
+    {
+        private readonly List<DataItem> _items;
+        private readonly Dictionary<int, DataItem> _itemsById;
+        private readonly Dictionary<string, List<DataItem>> _itemsByCategory;
+
+        public DataManager()
+        {
+            _items = new List<DataItem>();
+            _itemsById = new Dictionary<int, DataItem>();
+            _itemsByCategory = new Dictionary<string, List<DataItem>>();
+        }
+
+        public List<DataItem> GetAll()
+        {
+            return _items;
+        }
+
+        public void AddItem(DataItem item)
+        {
+            if (item == null)
+                return;
+
+            if (_itemsById.ContainsKey(item.Id))
+                return;
+
+            _items.Add(item);
+
+            _itemsById[item.Id] = item;
+
+            if (!_itemsByCategory.ContainsKey(item.Category))
+            {
+                _itemsByCategory[item.Category] = new List<DataItem>();
+            }
+
+            _itemsByCategory[item.Category].Add(item);
+        }
+
+        public void AddRange(List<DataItem> items)
+        {
+            foreach (var item in items)
+            {
+                AddItem(item);
+            }
+        }
+
+        public DataItem? GetById(int id)
+        {
+            if (_itemsById.ContainsKey(id))
+                return _itemsById[id];
+
+            return null;
+        }
+
+        public List<DataItem> GetByCategory(string category)
+        {
+            if (_itemsByCategory.ContainsKey(category))
+                return _itemsByCategory[category];
+
+            return new List<DataItem>();
+        }
+
+        public List<DataItem> FilterByValue(double minValue)
+        {
+            var result = new List<DataItem>();
+
+            foreach (var item in _items)
+            {
+                if (item.Value >= minValue)
+                {
+                    result.Add(item);
+                }
+            }
+
+            return result;
+        }
+
+        public List<DataItem> SortByValueAscending()
+        {
+            var sorted = new List<DataItem>(_items);
+
+            sorted.Sort((a, b) => a.Value.CompareTo(b.Value));
+
+            return sorted;
+        }
+
+        public void Clear()
+        {
+            _items.Clear();
+            _itemsById.Clear();
+            _itemsByCategory.Clear();
+        }
+
+        public Dictionary<string, List<DataItem>> GetAllGroups()
+        {
+            return _itemsByCategory;
+        }
+
+        public List<DataItem> GetDuplicates()
+        {
+            Dictionary<int, int> contador = new();
+            List<DataItem> duplicados = new();
+
+            foreach (var item in _items)
+            {
+                if (!contador.ContainsKey(item.Id))
+                {
+                    contador[item.Id] = 1;
+                }
+                else
+                {
+                    contador[item.Id]++;
+
+                    if (contador[item.Id] == 2)
+                    {
+                        duplicados.Add(item);
+                    }
+                }
+            }
+
+            return duplicados;
+        }
+
+        public Dictionary<string, int> CountByCategory()
+        {
+            Dictionary<string, int> result = new();
+
+            foreach (var item in _items)
+            {
+                if (!result.ContainsKey(item.Category))
+                {
+                    result[item.Category] = 1;
+                }
+                else
+                {
+                    result[item.Category]++;
+                }
+            }
+
+            return result;
+        }
+
+        public double GetTotalValue()
+        {
+            double total = 0;
+
+            foreach (var item in _items)
+            {
+                total += item.Value;
+            }
+
+            return total;
+        }
+
+        public double GetAverageValue()
+        {
+            if (_items.Count == 0)
+                return 0;
+
+            return GetTotalValue() / _items.Count;
+        }
+    }
+}
